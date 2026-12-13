@@ -4,55 +4,57 @@
 using namespace std;
 using ll = long long;
 
-const int B=31, M=101;
+const int B = 31, M = 101;
 
-void compute_hash(string &s, vector<ll> &h, vector<int> &p){
-    int c_i, len=s.length();
-    h.resize(len,0); p.resize(len,1);
+void presmetaj_hes(string &tekst, vector<ll> &hes, vector<int> &stepeni) {
+    int znak_i, dolzina = tekst.length();
+    hes.resize(dolzina, 0);
+    stepeni.resize(dolzina, 1);
 
-    h[0]=(s[0]-'a'+1)%M; //hash of first char
-    p[0]=1;
+    hes[0] = (tekst[0] - 'a' + 1) % M;
+    stepeni[0] = 1;
 
-    for (int i=1; i<len; i++){
-        c_i=static_cast<int>(s[i])-96; //char value, a=1, b=2,...
-        h[i]=(h[i-1]*B+c_i)%M; //hash of the ith char
-        p[i]=(p[i-1]*B)%M;
+    for (int i = 1; i < dolzina; i++) {
+        znak_i = static_cast<int>(tekst[i]) - 96;
+        hes[i] = (hes[i - 1] * B + znak_i) % M;
+        stepeni[i] = (stepeni[i - 1] * B) % M;
     }
 }
 
-ll get_pref_hash(vector<ll> &h, vector<int> &p, int l, int r){
-    if(l==0) return h[r];
-    ll res=(h[r]-h[l-1]*p[r-l+1])%M;
-    return res<0 ? res+M : res;
+ll zemi_prefiks_hes(vector<ll> &hes, vector<int> &stepeni, int lev, int desen) {
+    if (lev == 0) return hes[desen];
+    ll rezultat = (hes[desen] - hes[lev - 1] * stepeni[desen - lev + 1]) % M;
+    return rezultat < 0 ? rezultat + M : rezultat;
 }
 
-int collision_detection(string &s, string &pattern){
-    int n=s.length(), m=pattern.length();
-    if(n<m) return -1;
+int najdi_sovpaganje(string &tekst, string &obrazec) {
+    int dolzina_tekst = tekst.length(), dolzina_obrazec = obrazec.length();
+    if (dolzina_tekst < dolzina_obrazec) return -1;
 
-    vector<ll> H, pattern_H;
-    vector<int> P, pattern_P;
+    vector<ll> HES, OBRAZEC_HES;
+    vector<int> STEPENI, OBRAZEC_STEPENI;
 
-    compute_hash(s,H,P);
-    compute_hash(pattern, pattern_H, pattern_P);
+    presmetaj_hes(tekst, HES, STEPENI);
+    presmetaj_hes(obrazec, OBRAZEC_HES, OBRAZEC_STEPENI);
 
-    ll target=pattern_H[m-1]; //the hash of the whole substring, i.e. the pattern string
+    ll cel = OBRAZEC_HES[dolzina_obrazec - 1];
 
-    for(int i=0; (i+m)<=n; i++){
-        ll h_i=get_pref_hash(H, P, i, i+m-1);
+    for (int i = 0; (i + dolzina_obrazec) <= dolzina_tekst; i++) {
+        ll hes_i = zemi_prefiks_hes(HES, STEPENI, i, i + dolzina_obrazec - 1);
 
-        if(h_i==target){
-            string sub=s.substr(i,m);
-            if(pattern==sub) return i;
+        if (hes_i == cel) {
+            string podniza = tekst.substr(i, dolzina_obrazec);
+            if (obrazec == podniza) return i;
         }
     }
+
+    return -1;
 }
 
+int main() {
+    string tekst = "abekabcugf", obrazec = "abc";
 
-int main(){
-    string s="abekabcugf", pattern="abc";
-
-    cout << collision_detection(s, pattern);
+    cout << najdi_sovpaganje(tekst, obrazec);
 
     return 0;
 }
